@@ -34,14 +34,33 @@ program
 program
   .command("status")
   .description("Show health of all services")
-  .action(() => {
+  .option("--json", "Output as JSON")
+  .action((opts: { json?: boolean }) => {
     const manifests = scanManifests();
     if (manifests.length === 0) {
-      console.log("No services discovered.");
+      if (opts.json) {
+        console.log(JSON.stringify({ services: [] }));
+      } else {
+        console.log("No services discovered.");
+      }
       return;
     }
 
     const results = checkAllHealth(manifests);
+
+    if (opts.json) {
+      const services = results.map((r, i) => ({
+        name: r.name,
+        healthy: r.healthy,
+        status: r.healthy ? "OK" : "FAIL",
+        message: r.message,
+        description: manifests[i].description,
+        version: manifests[i].version,
+        cli: manifests[i].cli,
+      }));
+      console.log(JSON.stringify({ services }));
+      return;
+    }
 
     console.log(`\n  ${"Service".padEnd(18)} ${"Status".padEnd(10)} Message`);
     console.log(`  ${"─".repeat(18)} ${"─".repeat(10)} ${"─".repeat(30)}`);
